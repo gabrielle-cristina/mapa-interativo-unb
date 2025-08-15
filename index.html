@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mapa Interativo UnB</title>
+<style>
+
+@font-face {
+  font-family: 'UnB Office';
+  src: url('UnB_Office_v1.0/UnB_Office_Regular.ttf') format('truetype');
+  font-weight: normal;
+  font-style: normal;
+}
+
+@font-face {
+  font-family: 'UnB Office';
+  src: url('UnB_Office_v1.0/UnB_Office_Bold.ttf') format('truetype');
+  font-weight: bold;
+  font-style: normal;
+}
+
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: #ffffff;
+    border: 3px solid #180e5d;
+    border-radius: 100px;
+    padding: 20px 30px;
+    margin: 20px 0;
+  }
+
+  #logo-deg {
+    width: 150px; /* Reduzido para evitar corte */
+    height: auto;
+    border-radius: 0;
+    object-fit: contain; /* Garante que a imagem se ajuste ao círculo */
+  }
+
+  #unb-logo-cabecalho {
+    width: 70px; /* Reduzido para evitar corte */
+    height: auto;
+    border-radius: 0;
+    object-fit: contain; /* Garante que a imagem se ajuste ao círculo */
+  }
+
+  #titulo-cabecalho {
+    font-family: 'UnB Office';
+    font-size: 2rem;
+    font-weight: bold;
+    color: #180e5d;
+    text-align: center;
+    flex-grow: 1;
+  }
+  
+  #mapa-container {
+    text-align: center;
+    margin-top: 20px;
+    position: relative;
+    border: 1px solid black;
+  }
+
+  #mapa-container object {
+    width: 100%;
+    max-width: 1200px;
+    height: auto;
+    display: block;
+    margin: auto;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: absolute;
+    background-color: #0066ff;
+    color: #fff;
+    padding: 6px 10px;
+    font-size: 14px;
+    border-radius: 4px;
+    display: none;
+    pointer-events: none;
+    z-index: 100;
+    white-space: nowrap;
+  }
+
+  /* Modal */
+  .modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    background: rgba(0,0,0,0.5);
+    z-index: 200;
+    justify-content: center;
+    align-items: center;
+  }
+
+  .modal-content {
+    background: #fff;
+    padding: 20px;
+    border-radius: 8px;
+    width: 300px;
+    text-align: center;
+    position: relative;
+  }
+
+  .modal-content h2 {
+    margin-bottom: 15px;
+  }
+
+  .modal-content a {
+    display: block;
+    margin: 8px 0;
+    text-decoration: none;
+    color: #0066ff;
+    font-weight: bold;
+  }
+
+  .close-modal {
+    position: absolute;
+    top: 10px; right: 15px;
+    font-size: 20px;
+    cursor: pointer;
+    color: #333;
+  }
+  footer{
+    text-align: center;
+  }
+
+
+</style>
+</head>
+<body>
+
+<header>
+  <img id="logo-deg" src="/logo_deg.png" alt="Logo DEG">
+  <h1 id="titulo-cabecalho">Universidade de Brasília</h1>
+  <img id="unb-logo-cabecalho" src="/unb-logo.png" alt="Logo UnB">
+</header>
+
+<div id="mapa-container">
+  <object id="svgMapa" type="image/svg+xml" data="MAPA-UNB.svg"></object>
+  <div class="tooltip" id="tooltip"></div>
+</div>
+
+
+
+
+<!-- Modal -->
+<div class="modal" id="infoModal">
+  <div class="modal-content">
+    <span class="close-modal" id="closeModal">&times;</span>
+    <h2 id="modalTitle">Prédio</h2>
+    <div id="modalLinks"></div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener("DOMContentLoaded", function() {
+    const svgObject = document.getElementById("svgMapa");
+    const tooltip = document.getElementById("tooltip");
+    const modal = document.getElementById("infoModal");
+    const modalTitle = document.getElementById("modalTitle");
+    const modalLinks = document.getElementById("modalLinks");
+    const closeModal = document.getElementById("closeModal");
+
+    svgObject.addEventListener("load", function() {
+      const svgDoc = svgObject.contentDocument;
+
+      // prédios e links
+      const predios = {
+        "BCE": [
+          { nome: "Site Oficial", url: "https://bce.unb.br" },
+          { nome: "Instagram", url: "https://www.instagram.com/bceunb" }
+        ],
+        "RU": [
+          { nome: "RU", url: "https://ru.unb.br" }
+        ],
+        "REITORIA": [{ nome: "Site Oficial", url: "https://www.unb.br" },{ nome: "Reitoria", url: "https://www.unb.br/administrativo/reitoria"},{ nome: "DEG", url: "https://www.deg.unb.br/"},],
+        "ICC": [{ nome: "Site Oficial", url: "https://icc.unb.br" }],
+        "AMARELINHO":"#",
+        "BEIJODROMO": [{ nome: "Site Oficial", url: "https://beijodromo.unb.br" }],
+        "CENTRO-DE-CONVIVENCIA": [{nome: "Centro de Convivência", url: "#" }],
+        "PAV-MULTIUSO": "#",
+        "DPTO-MUSICA": "#",
+        "INST-ARTES": "#",
+        "SEC-DE-ADM": "#",
+        "ARENA": "#",
+        "CEUBINHO": "#",
+        "UDFINHO": "#",
+        "FCI": "#",
+        "DPTO-DESIGN":"#",
+        "BSA-SUL":"#",
+        "INST-CIC-EST": [{nome: "Site CIC", url: "https://cic.unb.br/"}, {nome:"Instagram LIC", url: "https://www.instagram.com/rede.fdc/"},{nome: "Instagram CIC", url: "https://www.instagram.com/cic.unb/"},{nome: "Site Estatística", url: "https://est.unb.br/"}],
+        "INST-CIENCIAS-BIOLOGICAS" : [{nome: "Site Ciências Biológicas", url: "https://www.icb.unb.br/"},{nome: "Instagram", url: "https://www.instagram.com/biounb/"}],
+        "INST-REL":"#",
+        "PAT" : "#",
+        "PJC" : "#",
+
+      
+      };
+
+      for (const [id, links] of Object.entries(predios)) {
+        const element = svgDoc.getElementById(id);
+        if (element) {
+          element.style.cursor = "pointer";
+          element.style.transition = "transform 0.2s ease";
+
+          element.addEventListener("mouseover", (e) => {
+            element.style.fill = "#0066ff";
+            element.style.transformOrigin = "center center";
+            element.style.transform = "scale(1.03)"; // zoom menor
+            tooltip.textContent = id;
+            tooltip.style.display = "block";
+          });
+
+          element.addEventListener("mousemove", (e) => {
+            tooltip.style.left = (e.pageX + 1) + "px";
+            tooltip.style.top = (e.pageY - 5) + "px";
+          });
+
+          element.addEventListener("mouseout", () => {
+            element.style.fill = "";
+            element.style.transform = "scale(1)";
+            tooltip.style.display = "none";
+          });
+
+          element.addEventListener("click", () => {
+            modalTitle.textContent = id;
+            modalLinks.innerHTML = links.map(link => `<a href="${link.url}" target="_blank">${link.nome}</a>`).join("");
+            modal.style.display = "flex";
+          });
+        }
+      }
+    });
+
+    // Fechar modal
+    closeModal.addEventListener("click", () => {
+      modal.style.display = "none";
+    });
+
+    modal.addEventListener("click", (e) => {
+      if (e.target === modal) modal.style.display = "none";
+    });
+  });
+</script>
+
+<footer>
+  <p>&copy; 2025 Universidade de Brasília - DEG, Direitos Reservados | Gabrielle Cristina da Silva Santos - Licenciatura em Computação - 242027451, gabrielle.santos@aluno.unb.br </p>
+
+</footer>
+</body>
+</html>
